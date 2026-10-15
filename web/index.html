@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173e30">
+  <title>Fieldwatch — Crop health monitor</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+  <link rel="stylesheet" href="/assets/styles.css?v=9">
+</head>
+
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#analyze" aria-label="Fieldwatch home">
+      <span class="brand-mark">F</span>
+      <span><strong>FIELDWATCH</strong><small>Crop health monitor</small></span>
+    </a>
+    <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-controls="main-navigation" aria-label="Collapse sidebar"><span aria-hidden="true">☰</span><span class="toggle-label">Collapse menu</span></button>
+    <nav class="main-nav" id="main-navigation" aria-label="Main navigation">
+      <button class="nav-link active" data-page="analyze" data-icon="⌖" title="Analyze"><span class="nav-label">Analyze</span></button>
+      <button class="nav-link" data-page="fields" data-icon="▱" title="My fields"><span class="nav-label">My fields</span></button>
+      <button class="nav-link" data-page="history" data-icon="▤" title="Archive"><span class="nav-label">Archive</span></button>
+      <button class="nav-link" data-page="dashboard" data-icon="▦" title="Dashboard"><span class="nav-label">Dashboard</span></button>
+      <button class="nav-link" data-page="compare" data-icon="⇄" title="Compare"><span class="nav-label">Compare</span></button>
+      <button class="nav-link" data-page="guide" data-icon="?" title="Guide"><span class="nav-label">Guide</span></button>
+      <button class="nav-link" data-page="about" data-icon="i" title="About"><span class="nav-label">About</span></button>
+    </nav>
+    <div class="connection" id="connection"><span class="status-dot"></span><span id="connection-label">Checking
+        satellite connection…</span></div>
+  </aside>
+
+  <main>
+    <section class="page active" id="page-analyze">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">FIELD MONITORING</p>
+          <h1>Know what’s changing in your fields.</h1>
+          <p class="lede">Use Sentinel‑2 observations to screen for unusual vegetation changes and decide where to
+            inspect.</p>
+        </div>
+        <div class="region-pill"><span class="pin">⌖</span> Ludhiana, Punjab · default map view</div>
+      </div>
+
+      <div class="workspace-grid">
+        <section class="card map-card">
+          <div class="card-heading">
+            <div>
+              <h2>Choose your field</h2>
+              <p>Draw a polygon or rectangle, or select a saved field.</p>
+            </div><span class="step-tag">01 · FIELD</span>
+          </div>
+          <div class="field-toolbar">
+            <label class="select-wrap"><span class="sr-only">Saved field</span><select id="field-select">
+                <option value="">Draw a new field</option>
+              </select></label>
+            <label class="field-name-wrap"><span class="sr-only">Field name</span><input id="field-name" type="text"
+                maxlength="80" placeholder="Name this field" value="My field"></label>
+            <button class="button button-secondary" id="save-field" disabled>Save boundary</button>
+          </div>
+          <div class="location-entry">
+            <label class="form-field"><span>Find a place</span><div class="location-search"><input id="place-query" type="search" placeholder="Town, village, or address"><button class="button button-secondary" id="find-place" type="button">Find</button></div></label>
+            <label class="form-field"><span>Latitude</span><input id="field-latitude" type="number" step="any" min="-85" max="85" placeholder="e.g. 30.90"></label>
+            <label class="form-field"><span>Longitude</span><input id="field-longitude" type="number" step="any" min="-180" max="180" placeholder="e.g. 75.85"></label>
+            <label class="form-field"><span>Area (hectares)</span><input id="field-area" type="number" min="0.05" max="20000" step="0.1" value="2"></label>
+            <button class="button button-secondary location-create" id="create-location-field" type="button">Create field from location</button>
+            <p class="location-help">Enter coordinates or find a place, set the approximate field area, and create a square boundary centered there. You can still draw or edit a boundary on the map. Place searches are sent to and cached from <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap Nominatim</a>; avoid private information.</p>
+          </div>
+          <label class="basemap-control"><span>Map appearance</span><select id="field-basemap"><option value="street">Street map</option><option value="satellite">Satellite</option><option value="hybrid">Hybrid</option></select></label>
+          <div id="field-map" class="map" aria-label="Field boundary map"></div>
+          <div class="map-legend"><span class="legend-symbol draw-symbol"></span> Draw a boundary using the tools on the
+            map <span class="map-note">Coordinates are saved with your field.</span></div>
+          <div id="field-message" class="inline-message" aria-live="polite"></div>
+        </section>
+
+        <aside class="card settings-card">
+          <div class="card-heading">
+            <div>
+              <h2>Analysis settings</h2>
+              <p>Set the time window and comparison baseline.</p>
+            </div><span class="step-tag">02 · WINDOW</span>
+          </div>
+          <div class="form-grid">
+            <label class="form-field"><span>From</span><input id="start-date" type="date"></label>
+            <label class="form-field"><span>Through</span><input id="end-date" type="date"></label>
+          </div>
+          <label class="form-field range-field"><span>Maximum scene cloud cover <b id="cloud-value">40%</b></span><input
+              id="cloud-limit" type="range" min="0" max="80" value="40"><small>Pixel-level cloud and shadow masking is
+              applied too.</small></label>
+          <label class="form-field range-field"><span>Anomaly threshold <b id="threshold-value">0.15
+                NDVI</b></span><input id="threshold" type="range" min="0.05" max="0.40" step="0.01"
+              value="0.15"><small>Flags a decline relative to the field’s seasonal baseline.</small></label>
+          <label class="form-field"><span>Historical baseline</span><select id="baseline-years">
+              <option value="1">Previous 1 year</option>
+              <option value="2">Previous 2 years</option>
+              <option value="3" selected>Previous 3 years</option>
+              <option value="4">Previous 4 years</option>
+              <option value="5">Previous 5 years</option>
+            </select></label>
+          <button class="button button-primary analyze-button" id="analyze" disabled><span>Analyze field</span><span
+              aria-hidden="true">→</span></button>
+          <p class="settings-footnote">Results depend on available imagery and quality. NDVI anomalies are screening signals, not a diagnosis. Sentinel‑2 has no thermal band.</p>
+        </aside>
+      </div>
+
+      <section class="results-section hidden" id="results-section">
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow">FIELD REPORT</p>
+            <h2 id="result-title">Latest analysis</h2>
+            <p id="result-subtitle" class="muted"></p>
+          </div><span class="quality-badge" id="quality-badge">Quality checked</span>
+        </div>
+        <div class="metric-grid" id="metrics"></div>
+        <div class="result-grid">
+          <section class="card result-map-card">
+            <div class="card-heading">
+              <div>
+                <h3>Map layers</h3>
+                <p>Choose an index layer or the NDVI-based anomaly.</p>
+              </div>
+              <div class="layer-tabs" role="group" aria-label="Map layer"><button class="layer-button active"
+                  data-layer="stress">Potential stress</button><button class="layer-button"
+                  data-layer="ndvi">NDVI</button><button class="layer-button" data-layer="ndre">NDRE</button><button class="layer-button" data-layer="ndmi">NDMI</button></div>
+            </div>
+            <label class="basemap-control result-basemap"><span>Background map</span><select id="result-basemap"><option value="street">Street map</option><option value="satellite">Satellite</option><option value="hybrid">Hybrid</option></select></label>
+            <label class="form-field map-date-field"><span>Show acquisition date</span><select id="map-date-select" aria-label="Select satellite acquisition date"></select></label>
+            <div id="result-map" class="map result-map" aria-label="Satellite analysis result map"></div>
+            <div id="map-legend" class="map-legend" aria-live="polite"></div>
+            <p class="map-disclaimer">NDMI is the NIR–SWIR vegetation moisture index. Sentinel‑2 has no thermal band, so this app does not show crop temperature. A vegetation anomaly can have many causes; field inspection is needed.</p>
+          </section>
+          <section class="card trend-card">
+            <div class="card-heading">
+              <div>
+                <h3>Timeline observations</h3>
+                <p>Compare vegetation indices on the same −1 to +1 scale. Cloud cover is shown separately below.</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="trend-chart" aria-label="Mean NDVI, NDRE, NDMI, and scene cloud coverage by acquisition date"></canvas></div>
+            <div class="cloud-chart-heading"><strong>Scene cloud cover</strong><span>Percentage of the full satellite scene reported as cloudy</span></div>
+            <div class="cloud-chart-wrap"><canvas id="cloud-chart" aria-label="Scene cloud cover percentage by acquisition date"></canvas></div>
+            <div id="observation-table" class="observation-table"></div>
+            <p id="data-metadata" class="metadata-line"></p>
+          </section>
+        </div>
+        <section class="card weather-card">
+          <div class="card-heading"><div><h3>Regional weather clues</h3><p id="weather-note">Select a satellite date to see nearby 30-day weather context.</p></div><span class="step-tag">CONTEXT</span></div>
+          <div id="weather-details" class="weather-details"></div>
+        </section>
+        <section class="card field-check-card">
+          <div class="card-heading"><div><h3>On-site field report</h3><p>Enter observations from the same field and compare them with the satellite evidence below.</p></div><span class="step-tag">FIELD EVIDENCE</span></div>
+          <form id="field-check-form" class="field-check-form">
+            <label class="form-field"><span>Observed date</span><input id="check-date" type="date" required></label>
+            <label class="form-field"><span>Crop present in boundary?</span><select id="check-crop-present"><option value="yes">Yes</option><option value="no">No</option><option value="partly">Partly</option><option value="unknown">Not sure</option></select></label>
+            <label class="form-field"><span>Crop type</span><input id="check-crop-type" maxlength="80" placeholder="e.g. wheat, rice"></label>
+            <label class="form-field"><span>Growth stage</span><select id="check-growth"><option value="unknown">Not recorded</option><option value="early">Early growth</option><option value="vegetative">Vegetative</option><option value="flowering">Flowering</option><option value="maturity">Maturity</option><option value="harvested">Harvested / fallow</option></select></label>
+            <label class="form-field"><span>Overall condition</span><select id="check-outcome"><option value="visible_stress">Visible stress</option><option value="no_visible_stress">No visible stress</option><option value="uncertain">Not sure</option></select></label>
+            <label class="form-field"><span>Leaf / plant appearance</span><select id="check-leaf"><option value="unknown">Not recorded</option><option value="healthy">Looks healthy</option><option value="wilting">Wilting</option><option value="yellowing">Yellowing</option><option value="spots_or_lesions">Spots or lesions</option><option value="stunted">Stunted growth</option><option value="mixed">Several symptoms</option></select></label>
+            <label class="form-field"><span>Soil moisture</span><select id="check-soil"><option value="unknown">Not checked</option><option value="dry">Dry</option><option value="normal">Normal</option><option value="wet">Wet</option></select></label>
+            <label class="form-field"><span>Irrigation</span><select id="check-irrigation"><option value="unknown">Not known</option><option value="adequate">Adequate</option><option value="limited">Limited</option><option value="none">None</option></select></label>
+            <label class="form-field"><span>Suspected cause</span><select id="check-cause"><option value="unknown">Unknown</option><option value="water">Water shortage</option><option value="heat">Heat</option><option value="pest">Pest</option><option value="disease">Disease</option><option value="nutrient">Nutrient issue</option><option value="other">Other</option></select></label>
+            <label class="form-field"><span>Pest signs observed?</span><select id="check-pest"><option value="unknown">Not checked</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="form-field"><span>Disease signs observed?</span><select id="check-disease"><option value="unknown">Not checked</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="form-field"><span>Nutrient deficiency signs?</span><select id="check-nutrient"><option value="unknown">Not checked</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="form-field"><span>Waterlogging?</span><select id="check-waterlog"><option value="unknown">Not checked</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="form-field"><span>Non-crop area mixed into boundary?</span><select id="check-noncrop"><option value="unknown">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="form-field field-notes"><span>Field notes</span><textarea id="check-notes" maxlength="1000" placeholder="Include where symptoms occur, irrigation or fertilizer actions, and anything else observed."></textarea></label>
+            <button class="button button-primary" id="save-check" type="submit">Generate combined assessment</button>
+          </form>
+          <div id="combined-assessment" class="combined-assessment hidden" aria-live="polite"></div>
+          <div id="field-check-list" class="field-check-list"></div>
+        </section>
+        <p class="warning-text" id="quality-warning"></p>
+      </section>
+      <div id="global-message" class="global-message hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="page" id="page-fields">
+      <div class="page-heading compact-heading">
+        <div>
+          <p class="eyebrow">YOUR LAND</p>
+          <h1>My fields</h1>
+          <p class="lede">Saved boundaries stay in this app’s local database.</p>
+        </div>
+      </div>
+      <div id="fields-list" class="list-grid"></div>
+    </section>
+
+    <section class="page" id="page-history">
+      <div class="page-heading compact-heading">
+        <div>
+          <p class="eyebrow">PAST ANALYSES</p>
+          <h1>Analysis archive</h1>
+          <p class="lede">Search saved results and reopen their charts, maps, metadata, and field notes without rerunning the analysis.</p>
+        </div>
+      </div>
+      <label class="history-search"><span class="sr-only">Search saved analyses</span><input id="history-query" type="search" placeholder="Search by field or date"></label>
+      <div id="history-list" class="history-list"></div>
+    </section>
+    <section class="page" id="page-dashboard"><div class="page-heading compact-heading"><div><p class="eyebrow">FIELDWATCH OVERVIEW</p><h1>Dashboard</h1><p class="lede">A quick view of your saved fields and recent satellite screenings.</p></div></div><div id="dashboard-content" class="dashboard-grid"></div></section>
+    <section class="page" id="page-compare"><div class="page-heading compact-heading"><div><p class="eyebrow">REVIEW CHANGE</p><h1>Compare analyses</h1><p class="lede">Choose two archived screenings to compare their timelines and field-level summary values.</p></div></div><div class="card compare-card"><div class="compare-controls"><label class="form-field"><span>First analysis</span><select id="compare-a"></select></label><label class="form-field"><span>Second analysis</span><select id="compare-b"></select></label></div><div id="compare-output"></div></div></section>
+    <section class="page" id="page-guide"><div class="page-heading compact-heading"><div><p class="eyebrow">HOW TO READ RESULTS</p><h1>Guide</h1><p class="lede">What the maps, satellite indicators, and on-site assessment can and cannot tell you.</p></div></div><div class="guide-grid"><article class="card guide-item"><h2>Map backgrounds</h2><p>Street, Satellite, and Hybrid change only the background map. Satellite analysis pixels and values do not change when you switch.</p></article><article class="card guide-item"><h2>Vegetation indices</h2><p>NDVI reflects vegetation greenness, NDRE adds a red-edge vegetation signal, and NDMI is related to vegetation moisture. None identifies a cause on its own.</p></article><article class="card guide-item"><h2>Potential stress</h2><p>Red pixels mark an NDVI decline against the selected historical baseline and threshold. They may include non-crop land inside the boundary, so draw boundaries carefully.</p></article><article class="card guide-item"><h2>On-site report</h2><p>Enter what was actually observed, including the crop, growth stage, symptoms, soil moisture, irrigation, pests, disease, and possible mixed land cover. The combined assessment reports agreement or disagreement and shows its evidence.</p></article><article class="card guide-item"><h2>Assessment limits</h2><p>This version uses transparent rules to summarize the submitted evidence; it does not use a trained model and cannot prove the cause. Date mismatch, crop stage, image quality, and boundary accuracy matter.</p></article><article class="card guide-item"><h2>Workflow</h2><p>Select or draw a field, choose the satellite date window, run analysis, review the timeline and pixel coverage, then submit an on-site report for a combined evidence summary.</p></article></div></section>
+    <section class="page" id="page-about"><div class="page-heading compact-heading"><div><p class="eyebrow">ABOUT FIELDWATCH</p><h1>About</h1></div></div><article class="card about-card"><p>FIELDWATCH uses Sentinel-2 satellite images to track changes in vegetation over a selected field and time period. It highlights areas that may need a closer look.</p><p>You can add observations from a field visit and compare them with the satellite results. The project supports investigation; it does not prove crop stress or its cause.</p></article></section>
+  </main>
+
+  <footer><span>FIELDWATCH</span><span>Satellite vegetation screening · For field inspection support</span><a
+      href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus Sentinel‑2 data ↗</a></footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="/assets/app.js?v=9" defer></script>
+</body>
+
+</html>

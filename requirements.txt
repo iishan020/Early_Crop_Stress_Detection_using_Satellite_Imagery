@@ -1,0 +1,10 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+numpy>=1.26,<3
+rasterio>=1.4,<2
+python-dotenv>=1,<2
+Pillow>=10,<13
+shapely>=2,<3
+pyproj>=3.6,<4
+requests>=2.32,<3
+reportlab>=4,<5
