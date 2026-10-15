@@ -1,0 +1,36 @@
+﻿Fieldwatch Sentinel-2 crop stress screening report
+Field                                             , Amazon
+Field area (ha)                                   , 19065.5365
+Window start                                      , 2026-08-22
+Window end                                        , 2026-10-06
+
+Observation date                                  , Mean NDVI                                                     , Scene cloud cover (%)
+2026-08-23                                        , 0.4564                                                        , 12.5
+2026-08-26                                        , 0.5632                                                        , 10.1
+2026-08-26                                        , 0.3052                                                        , 28.5
+2026-09-02                                        , 0.7631                                                        , 17.0
+2026-09-02                                        , 0.6143                                                        , 28.1
+2026-09-10                                        , 0.3938                                                        , 31.3
+2026-09-20                                        , 0.6733                                                        , 13.3
+2026-09-20                                        , 0.4834                                                        , 0.3
+2026-09-22                                        , 0.6214                                                        , 30.6
+2026-09-22                                        , 0.6888                                                        , 30.7
+2026-10-05                                        , 0.7036                                                        , 11.3
+2026-10-05                                        , 0.5271                                                        , 28.1
+
+Indicator                                         , Value
+Image Count                                       , 12
+Baseline Count                                    , 72
+Mean Ndvi                                         , 0.577
+Min Ndvi                                          , -0.579
+Max Ndvi                                          , 0.918
+Stress Percent                                    , 5.4
+Stress Hectares                                   , 925.23
+Valid Pixel Percent                               , 90.6
+Field Area Hectares                               , 19065.54
+Threshold                                         , 0.15
+Cloud Limit Percent                               , 40
+Baseline Years                                    , 4
+Quality Warning                                   , 
+Source Collection                                 , COPERNICUS/S2_SR_HARMONIZED
+Method                                            , median composite NDVI compared with prior-year seasonal median
